@@ -15,6 +15,7 @@ from app.bot.outbox_worker import run_worker
 from app.config import settings
 from app.observability import configure_logging, init_sentry
 from bot.handlers.contact import router as contact_router
+from bot.handlers.menu import router as menu_router
 from bot.handlers.start import router as start_router
 
 configure_logging()
@@ -30,6 +31,8 @@ def create_dispatcher() -> Dispatcher:
     # Yangi Instagram voronkasi handlerlari birinchi.
     dp.include_router(start_router)
     dp.include_router(contact_router)
+    # Pastki menyu tugmalari (/natija, /yordam) — umumiy matn handleridan oldin.
+    dp.include_router(menu_router)
     dp.include_router(test_flow.router)
     # Kunlik vaziyatlar: /bugun, /stop va vaziyat tugmalari.
     dp.include_router(daily_flow.router)

@@ -20,6 +20,7 @@ from app.services.premium_payment_service import (
     parse_premium_session_token,
 )
 from app.services.telegram_user_service import TelegramProfileInput, upsert_from_bot_start
+from bot.handlers.menu import latest_result_type, start_text
 from bot.keyboards.main import main_menu_keyboard
 from bot.services.referrals import attribute_bot_referral, parse_referral_telegram_id
 
@@ -27,7 +28,6 @@ logger = logging.getLogger(__name__)
 
 router = Router()
 
-START_TEXT = "Xarakteringizni 24 ta savolda aniqlang."
 
 T = TypeVar("T")
 
@@ -82,13 +82,14 @@ async def _handle_start(message: Message, command: CommandObject | None, state: 
         )
         return
 
-    def _work(db: Session) -> None:
+    def _work(db: Session) -> str | None:
         tg_user = upsert_from_bot_start(db, profile)
         if referrer_tid is not None:
             attribute_bot_referral(db, referred=tg_user, referrer_telegram_id=referrer_tid)
+        return latest_result_type(db, profile.telegram_id)
 
-    await _run_db_commit(_work)
-    await message.answer(START_TEXT, reply_markup=main_menu_keyboard())
+    result_type = await _run_db_commit(_work)
+    await message.answer(start_text(profile.first_name, result_type), reply_markup=main_menu_keyboard())
 
 
 async def _handle_premium_deeplink(
